@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FIRE資産シミュレーター</title>
+<style>
+:root{--navy:#142846;--blue:#2864dc;--bg:#f3f6fb;--line:#e2e8f0;--muted:#64748b;--green:#087f5b;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#182230;font:15px/1.55 system-ui,-apple-system,"Noto Sans JP",Meiryo,sans-serif}
+header{background:linear-gradient(120deg,#12213a,#24558d);color:white;padding:32px 20px 42px}.wrap{max-width:1180px;margin:auto;padding:0 18px}
+.kicker{font-size:11px;letter-spacing:.16em;color:#c5d9f4;font-weight:800}h1{font-size:clamp(26px,4vw,38px);margin:8px 0}header p{margin:0;color:#e0eaf7}
+main{margin:-20px auto 40px;position:relative}.layout{display:grid;grid-template-columns:350px 1fr;gap:18px;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 5px 20px #1428460a}.side{position:sticky;top:12px}
+h2{font-size:16px;color:var(--navy);margin:0 0 14px}.section{display:flex;align-items:center;gap:9px}.num{background:#eaf1ff;color:var(--blue);border-radius:8px;padding:3px 8px;font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{margin-bottom:12px}.field label{display:block;font-size:12px;font-weight:750;color:#344054;margin-bottom:5px}.field small{color:var(--muted);font-weight:400}
+.input{position:relative}.input input{width:100%;padding:10px 62px 10px 11px;border:1px solid #cfd8e5;border-radius:9px;font-size:15px;outline:none}.input input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2864dc20}.unit{position:absolute;right:10px;top:10px;color:var(--muted);font-size:11px}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summary{font-weight:800;font-size:13px;color:var(--navy);cursor:pointer;margin-bottom:12px}.check{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0 13px}.check input{accent-color:var(--blue)}
+.buttons{display:flex;gap:8px;margin-top:10px}.btn{border:0;border-radius:9px;padding:11px 14px;font-weight:800;cursor:pointer}.primary{background:var(--blue);color:white;flex:1}.soft{background:#edf2f8;color:#344054}.chips{display:flex;gap:7px;margin-bottom:12px}.chip{border:1px solid var(--line);background:white;border-radius:20px;padding:6px 10px;font-size:11px;cursor:pointer}
+.results{display:grid;gap:18px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#f7f9fd;border:1px solid #e7edf6;border-radius:12px;padding:13px}.label{font-size:11px;color:var(--muted);font-weight:700}.value{font-size:clamp(19px,2.5vw,28px);font-weight:850;color:var(--navy);margin:4px 0}.good .value{color:var(--green)}.bad .value{color:var(--red)}.sub{font-size:10px;color:var(--muted)}
+.status{padding:12px;border-radius:10px;background:#effaf5;border:1px solid #ccefe0;font-size:13px;margin-top:12px}.status.bad{background:#fff5f2;border-color:#f0d1c8}
+.charthead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.charthead h2{margin:0}.charthead span{font-size:11px;color:var(--muted)}canvas{width:100%;height:280px;display:block}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right}th{background:#f7f9fc;color:#526071;font-size:11px}td:first-child,th:first-child{text-align:left}
+.note{font-size:11px;color:var(--muted);line-height:1.7;margin:12px 0 0}.footer{max-width:1180px;margin:0 auto 30px;padding:0 18px;font-size:11px;color:var(--muted)}
+@media(max-width:880px){.layout{grid-template-columns:1fr}.side{position:static}}@media(max-width:520px){.card{padding:15px}.metrics{grid-template-columns:1fr 1fr}.metric:last-child{grid-column:span 2}canvas{height:230px}}
+</style></head>
+<body><header><div class="wrap"><div class="kicker">FINANCIAL INDEPENDENCE PLANNER</div><h1>FIRE資産シミュレーター</h1><p>年齢・金融資産・生活費・副業収入・年金・住宅ローンを入力して、FIRE後の資産推移を試算します。</p></div></header>
+<main class="wrap"><div class="layout"><aside class="card side">
+<h2 class="section"><span class="num">01</span>基本条件</h2><div class="chips"><button class="chip" id="sample">サンプルを入力</button><button class="chip" id="reset">初期化</button></div>
+<div class="grid">
+<div class="field"><label>現在年齢</label><div class="input"><input id="currentAge" type="number" value="40"><span class="unit">歳</span></div></div>
+<div class="field"><label>FIRE開始年齢</label><div class="input"><input id="fireAge" type="number" value="45"><span class="unit">歳</span></div></div>
+<div class="field"><label>終了年齢</label><div class="input"><input id="endAge" type="number" value="90"><span class="unit">歳</span></div></div>
+<div class="field"><label>開始時の金融資産</label><div class="input"><input id="assets" type="number" min="0" value="7800"><span class="unit">万円</span></div></div></div>
+<h2 class="section" style="margin-top:10px"><span class="num">02</span>支出・収入</h2>
+<div class="field"><label>毎月の支出 <small>住宅ローン込み</small></label><div class="input"><input id="spending" type="number" min="0" value="35"><span class="unit">万円/月</span></div></div>
+<div class="field"><label>副業の手取り収入</label><div class="input"><input id="sideIncome" type="number" min="0" value="15"><span class="unit">万円/月</span></div></div>
+<div class="field"><label>副業収入の終了年齢</label><div class="input"><input id="incomeEndAge" type="number" value="90"><span class="unit">歳</span></div></div>
+<details open><summary>住宅ローン</summary><div class="grid">
+<div class="field"><label>年間返済額</label><div class="input"><input id="mortgage" type="number" min="0" step=".1" value="126.2"><span class="unit">万円</span></div></div>
+<div class="field"><label>完済年齢</label><div class="input"><input id="payoffAge" type="number" value="65"><span class="unit">歳</span></div></div></div></details>
+<details open><summary>年金・運用条件</summary><label class="check"><input id="includePension" type="checkbox" checked>公的年金を含める</label>
+<div class="grid"><div class="field"><label>年金受給開始年齢</label><div class="input"><input id="pensionAge" type="number" value="65"><span class="unit">歳</span></div></div>
+<div class="field"><label>年金額（年額）</label><div class="input"><input id="pension" type="number" min="0" value="122"><span class="unit">万円</span></div></div>
+<div class="field"><label>運用利回り</label><div class="input"><input id="returnRate" type="number" step=".1" value="4"><span class="unit">%/年</span></div></div>
+<div class="field"><label>物価上昇率</label><div class="input"><input id="inflation" type="number" step=".1" value="2"><span class="unit">%/年</span></div></div></div></details>
+<div class="buttons"><button class="btn primary" id="run">再計算する</button><button class="btn soft" id="csv">CSV出力</button></div>
+<p class="note">金額は万円単位。支出は現在年齢時点の月額として入力します。入力値はブラウザ内で処理され、外部送信されません。</p>
+</aside>
+<section class="results"><div class="card"><div class="charthead"><h2>シミュレーション結果</h2><span id="period">45歳〜90歳</span></div>
+<div class="metrics"><div class="metric" id="finalMetric"><div class="label">終了年齢時点の資産</div><div class="value" id="finalValue">—</div><div class="sub">万円</div></div><div class="metric" id="depletionMetric"><div class="label">資産枯渇の目安</div><div class="value" id="depletionValue">—</div><div class="sub">年末残高が初めてマイナスになる年齢</div></div><div class="metric"><div class="label">FIRE開始時の資産</div><div class="value" id="startValue">—</div><div class="sub">入力された開始時点残高</div></div></div>
+<div class="status" id="status">条件を入力して計算してください。</div></div>
+<div class="card"><div class="charthead"><h2>年齢別・金融資産の推移</h2><span>万円／年末残高</span></div><canvas id="chart" width="900" height="330"></canvas></div>
+<div class="card"><div class="charthead"><h2>主な年齢の資産残高</h2><span>年末時点・万円</span></div><div class="tablewrap"><table><thead><tr><th>年齢</th><th>年間支出</th><th>副業収入</th><th>年金</th><th>年末資産</th></tr></thead><tbody id="tableBody"></tbody></table></div><p class="note" id="assumptions"></p></div>
+</section></div></main><div class="footer">概算・教育目的のツールです。一定利回りを仮定しており、将来の運用成果を保証しません。税・社会保険料、運用コスト、医療介護費、教育費、修繕費、相場下落等は別途確認してください。</div>
+<script>
+const ids=['currentAge','fireAge','endAge','assets','spending','sideIncome','incomeEndAge','mortgage','payoffAge','pensionAge','pension','returnRate','inflation'];const $=id=>document.getElementById(id);let data=[];
+const n=id=>Number($(id).value);const f=x=>Math.round(x).toLocaleString('ja-JP');
+function calc(){const v=Object.fromEntries(ids.map(k=>[k,n(k)]));let err=[];
+if(v.currentAge<18||v.currentAge>100)err.push('現在年齢は18〜100歳');if(v.fireAge<v.currentAge||v.fireAge>105)err.push('FIRE開始年齢は現在年齢以降');if(v.endAge<=v.fireAge||v.endAge>110)err.push('終了年齢はFIRE開始年齢より大きく110歳以下');if(v.assets<0||v.spending<0||v.sideIncome<0||v.mortgage<0||v.pension<0)err.push('資産・収支は0以上');if(v.payoffAge<v.fireAge)err.push('ローン完済年齢はFIRE開始年齢以降');if(v.returnRate<=-100||v.inflation<=-100)err.push('利回り・インフレ率は-100％超');
+if(err.length){alert('入力を確認してください。\n'+err.join('／'));return}
+let bal=v.assets;data=[];const nonmort=Math.max(0,v.spending*12-v.mortgage);
+for(let age=v.fireAge;age<=v.endAge;age++){const living=nonmort*Math.pow(1+v.inflation/100,age-v.currentAge),loan=age<v.payoffAge?v.mortgage:0,expense=living+loan,work=age<=v.incomeEndAge?v.sideIncome*12:0,pension=$('includePension').checked&&age>=v.pensionAge?v.pension:0,opening=bal,investment=opening*v.returnRate/100;bal=opening+investment+work+pension-expense;data.push({age,opening,investment,expense,work,pension,closing:bal})}
+render(v)}
+function render(v){const last=data.at(-1),depletion=data.find(x=>x.closing<0);$('period').textContent=v.fireAge+'歳〜'+v.endAge+'歳';$('finalValue').textContent=f(last.closing);$('startValue').textContent=f(v.assets);$('depletionValue').textContent=depletion?depletion.age+'歳':'なし';$('finalMetric').className='metric '+(last.closing>=0?'good':'bad');$('depletionMetric').className='metric '+(depletion?'bad':'good');$('status').className='status'+(depletion?' bad':'');$('status').textContent=depletion?depletion.age+'歳ごろに資産が不足する試算です。支出・収入・運用条件を見直してください。':v.endAge+'歳時点でも資産残高がプラスの試算です。ただし一定利回りを仮定した結果です。';
+let ages=new Set([v.fireAge,v.endAge,v.pensionAge,v.payoffAge]);for(let a=v.fireAge+5;a<=v.endAge;a+=5)ages.add(a);$('tableBody').innerHTML=data.filter(x=>ages.has(x.age)).map(x=>`<tr><td><b>${x.age}歳</b></td><td>${f(x.expense)}</td><td>${f(x.work)}</td><td>${f(x.pension)}</td><td><b>${f(x.closing)}</b></td></tr>`).join('');
+$('assumptions').textContent=`前提：運用${v.returnRate}%／年、物価上昇${v.inflation}%／年。ローン以外の生活費にインフレ適用。住宅ローンは${v.payoffAge}歳の前年まで。年金は${$('includePension').checked?v.pensionAge+'歳から年'+v.pension+'万円':'計算対象外'}。副業は${v.incomeEndAge}歳まで月${v.sideIncome}万円で固定。`;chart()}
+function chart(){const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height,p={l:75,r:18,t:18,b:40};ctx.clearRect(0,0,w,h);const vals=data.map(x=>x.closing),lo=Math.min(0,...vals),hi=Math.max(1,...vals),pad=(hi-lo)*.08||1,min=lo-pad,max=hi+pad,X=i=>p.l+i/(data.length-1||1)*(w-p.l-p.r),Y=z=>p.t+(max-z)/(max-min)*(h-p.t-p.b);ctx.font='12px sans-serif';ctx.fillStyle='#64748b';ctx.strokeStyle='#e7edf4';for(let i=0;i<=5;i++){let z=min+(max-min)*i/5,y=Y(z);ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(w-p.r,y);ctx.stroke();ctx.textAlign='right';ctx.fillText(f(z),p.l-9,y+4)}if(min<0&&max>0){ctx.setLineDash([5,4]);ctx.strokeStyle='#d28b80';ctx.beginPath();ctx.moveTo(p.l,Y(0));ctx.lineTo(w-p.r,Y(0));ctx.stroke();ctx.setLineDash([])}ctx.strokeStyle='#2864dc';ctx.lineWidth=3;ctx.beginPath();data.forEach((d,i)=>i?ctx.lineTo(X(i),Y(d.closing)):ctx.moveTo(X(i),Y(d.closing)));ctx.stroke();ctx.fillStyle='#2864dc';data.forEach((d,i)=>{if(i===0||i===data.length-1||d.age%5===0){ctx.beginPath();ctx.arc(X(i),Y(d.closing),4,0,7);ctx.fill()}});ctx.fillStyle='#64748b';ctx.textAlign='center';const step=Math.max(1,Math.floor(data.length/8));data.forEach((d,i)=>{if(i%step===0||i===data.length-1)ctx.fillText(d.age+'歳',X(i),h-12)})}
+$('run').onclick=calc;ids.forEach(id=>$(id).addEventListener('change',calc));$('includePension').onchange=calc;
+$('sample').onclick=()=>{const s={currentAge:39,fireAge:45,endAge:90,assets:7800,spending:35,sideIncome:15,incomeEndAge:90,mortgage:126.2,payoffAge:65,pensionAge:65,pension:122,returnRate:4,inflation:2};Object.entries(s).forEach(([k,v])=>$(k).value=v);$('includePension').checked=true;calc()};
+$('reset').onclick=()=>{$('sample').click();$('currentAge').value=40;$('assets').value=5000;calc()};
+$('csv').onclick=()=>{if(!data.length)calc();const head=['年齢','期首資産','運用益','年間支出','副業収入','年金','年末資産'],rows=data.map(x=>[x.age,x.opening,x.investment,x.expense,x.work,x.pension,x.closing]);const csv=[head,...rows].map(r=>r.join(',')).join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='FIRE資産シミュレーション.csv';a.click();URL.revokeObjectURL(url)};
+calc();
+</script></body></html>
